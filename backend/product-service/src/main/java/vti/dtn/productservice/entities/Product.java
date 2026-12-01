@@ -45,6 +45,7 @@ public class Product {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    // Hibernate tự động gán thời điểm trước khi lưu và mỗi lần cập nhật entity.
     @PrePersist
     void setCreationTimestamps() {
         Instant now = Instant.now();

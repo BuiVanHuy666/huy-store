@@ -34,6 +34,7 @@ public class ProductServiceImpl implements ProductService {
     public ProductResponse create(ProductRequest request) {
         ensureSkuAvailable(request.sku());
         Product product = new Product();
+        // ID được tạo ở service để client không thể tự chọn khóa chính.
         product.setId(UUID.randomUUID());
         apply(product, request);
         return ProductResponse.from(productRepository.save(product));
@@ -42,6 +43,7 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public ProductResponse update(UUID id, ProductRequest request) {
         Product product = findProduct(id);
+        // Cho phép giữ SKU hiện tại, nhưng không dùng SKU của sản phẩm khác.
         if (!product.getSku().equals(request.sku())) {
             ensureSkuAvailable(request.sku());
         }
@@ -65,6 +67,7 @@ public class ProductServiceImpl implements ProductService {
         }
     }
 
+    // Chia sẻ logic gán các trường cho cả tạo mới và cập nhật.
     private void apply(Product product, ProductRequest request) {
         product.setSku(request.sku());
         product.setName(request.name());

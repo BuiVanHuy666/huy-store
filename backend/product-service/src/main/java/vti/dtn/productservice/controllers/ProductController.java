@@ -37,12 +37,14 @@ public class ProductController {
         return productService.find(id);
     }
 
+    /** Tạo sản phẩm và trả về URL của tài nguyên vừa được tạo. */
     @PostMapping
     public ResponseEntity<ProductResponse> createProduct(@Valid @RequestBody ProductRequest request) {
         ProductResponse created = productService.create(request);
         return ResponseEntity.created(URI.create("/api/products/" + created.id())).body(created);
     }
 
+    /** Thay thế toàn bộ thông tin sản phẩm; request phải có đủ các trường bắt buộc. */
     @PutMapping("/{id}")
     public ProductResponse updateProduct(
             @PathVariable UUID id,
@@ -51,6 +53,7 @@ public class ProductController {
         return productService.update(id, request);
     }
 
+    /** Xóa sản phẩm và trả về 204 nếu thành công. */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteProduct(@PathVariable UUID id) {
         productService.delete(id);

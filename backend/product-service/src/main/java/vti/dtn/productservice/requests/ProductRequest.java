@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
+/** Dữ liệu tạo/cập nhật sản phẩm; giá tính bằng VND, không có phần thập phân. */
 public record ProductRequest(
         @NotBlank @Size(max = 50) String sku,
         @NotBlank @Size(max = 200) String name,
