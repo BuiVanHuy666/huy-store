@@ -34,7 +34,6 @@ public class ProductServiceImpl implements ProductService {
     public ProductResponse create(ProductRequest request) {
         ensureSkuAvailable(request.sku());
         Product product = new Product();
-        // ID được tạo ở service để client không thể tự chọn khóa chính.
         product.setId(UUID.randomUUID());
         apply(product, request);
         return ProductResponse.from(productRepository.save(product));
@@ -43,7 +42,6 @@ public class ProductServiceImpl implements ProductService {
     @Override
     public ProductResponse update(UUID id, ProductRequest request) {
         Product product = findProduct(id);
-        // Cho phép giữ SKU hiện tại, nhưng không dùng SKU của sản phẩm khác.
         if (!product.getSku().equals(request.sku())) {
             ensureSkuAvailable(request.sku());
         }
@@ -56,18 +54,34 @@ public class ProductServiceImpl implements ProductService {
         productRepository.delete(findProduct(id));
     }
 
+    /**
+     * Loads a product or raises HTTP 404 when it does not exist.
+     *
+     * @param id the product ID
+     * @return the matching product entity
+     */
     private Product findProduct(UUID id) {
         return productRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
     }
 
+    /**
+     * Raises HTTP 409 if the SKU is already assigned to a product.
+     *
+     * @param sku the SKU to check
+     */
     private void ensureSkuAvailable(String sku) {
         if (productRepository.existsBySku(sku)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "SKU already exists");
         }
     }
 
-    // Chia sẻ logic gán các trường cho cả tạo mới và cập nhật.
+    /**
+     * Copies request fields to a product entity for both creation and update.
+     *
+     * @param product the entity to update
+     * @param request the source request data
+     */
     private void apply(Product product, ProductRequest request) {
         product.setSku(request.sku());
         product.setName(request.name());

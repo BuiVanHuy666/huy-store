@@ -27,24 +27,42 @@ public class ProductController {
         this.productService = productService;
     }
 
+    /** Returns all products. */
     @GetMapping
     public List<ProductResponse> getProducts() {
         return productService.findAll();
     }
 
+    /**
+     * Returns the product with the given ID.
+     *
+     * @param id the product ID
+     * @return the matching product
+     */
     @GetMapping("/{id}")
     public ProductResponse getProduct(@PathVariable UUID id) {
         return productService.find(id);
     }
 
-    /** Tạo sản phẩm và trả về URL của tài nguyên vừa được tạo. */
+    /**
+     * Creates a product and returns its resource URL in the {@code Location} header.
+     *
+     * @param request the validated product data
+     * @return the created product with HTTP status 201
+     */
     @PostMapping
     public ResponseEntity<ProductResponse> createProduct(@Valid @RequestBody ProductRequest request) {
         ProductResponse created = productService.create(request);
         return ResponseEntity.created(URI.create("/api/products/" + created.id())).body(created);
     }
 
-    /** Thay thế toàn bộ thông tin sản phẩm; request phải có đủ các trường bắt buộc. */
+    /**
+     * Replaces all editable fields of a product.
+     *
+     * @param id the product ID
+     * @param request the validated replacement data
+     * @return the updated product
+     */
     @PutMapping("/{id}")
     public ProductResponse updateProduct(
             @PathVariable UUID id,
@@ -53,7 +71,12 @@ public class ProductController {
         return productService.update(id, request);
     }
 
-    /** Xóa sản phẩm và trả về 204 nếu thành công. */
+    /**
+     * Deletes a product.
+     *
+     * @param id the product ID
+     * @return an empty response with HTTP status 204
+     */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteProduct(@PathVariable UUID id) {
         productService.delete(id);

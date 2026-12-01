@@ -18,8 +18,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -65,13 +67,27 @@ class ProductServiceImplTest {
     }
 
     @Test
+    void findReturnsProductResponse() {
+        when(productRepository.findById(product.getId())).thenReturn(Optional.of(product));
+
+        ProductResponse result = productService.find(product.getId());
+
+        assertEquals(product.getId(), result.id());
+        assertEquals(product.getSku(), result.sku());
+        assertEquals(product.getName(), result.name());
+    }
+
+    @Test
     void createPersistsAndReturnsProduct() {
         when(productRepository.existsBySku(request.sku())).thenReturn(false);
         when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         ProductResponse result = productService.create(request);
 
+        assertNotNull(result.id());
         assertEquals(request.sku(), result.sku());
+        assertEquals(request.name(), result.name());
+        assertEquals(request.price(), result.price());
         verify(productRepository).save(any(Product.class));
     }
 
@@ -85,17 +101,68 @@ class ProductServiceImplTest {
         );
 
         assertEquals(409, exception.getStatusCode().value());
+        verify(productRepository, never()).save(any(Product.class));
     }
 
     @Test
     void updateChangesExistingProduct() {
+        ProductRequest updatedRequest = new ProductRequest(
+                "KB-02",
+                "Wireless keyboard",
+                "Bluetooth keyboard",
+                new BigDecimal("1590000"),
+                "Electronics",
+                false
+        );
         when(productRepository.findById(product.getId())).thenReturn(Optional.of(product));
+        when(productRepository.existsBySku(updatedRequest.sku())).thenReturn(false);
         when(productRepository.save(product)).thenReturn(product);
 
-        ProductResponse result = productService.update(product.getId(), request);
+        ProductResponse result = productService.update(product.getId(), updatedRequest);
 
-        assertEquals(request.name(), result.name());
+        assertEquals(updatedRequest.sku(), result.sku());
+        assertEquals(updatedRequest.name(), result.name());
+        assertEquals(updatedRequest.description(), result.description());
+        assertEquals(updatedRequest.price(), result.price());
+        assertEquals(updatedRequest.category(), result.category());
+        assertEquals(updatedRequest.active(), result.active());
         verify(productRepository).save(product);
+    }
+
+    @Test
+    void updateRejectsSkuUsedByAnotherProduct() {
+        ProductRequest changedSkuRequest = new ProductRequest(
+                "MS-01",
+                request.name(),
+                request.description(),
+                request.price(),
+                request.category(),
+                request.active()
+        );
+        when(productRepository.findById(product.getId())).thenReturn(Optional.of(product));
+        when(productRepository.existsBySku(changedSkuRequest.sku())).thenReturn(true);
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> productService.update(product.getId(), changedSkuRequest)
+        );
+
+        assertEquals(409, exception.getStatusCode().value());
+        verify(productRepository, never()).save(any(Product.class));
+    }
+
+    @Test
+    void updateMissingProductReturnsNotFound() {
+        UUID id = UUID.randomUUID();
+        when(productRepository.findById(id)).thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> productService.update(id, request)
+        );
+
+        assertEquals(404, exception.getStatusCode().value());
+        verify(productRepository, never()).save(any(Product.class));
     }
 
     @Test
@@ -105,6 +172,20 @@ class ProductServiceImplTest {
         productService.delete(product.getId());
 
         verify(productRepository).delete(product);
+    }
+
+    @Test
+    void deleteMissingProductReturnsNotFound() {
+        UUID id = UUID.randomUUID();
+        when(productRepository.findById(id)).thenReturn(Optional.empty());
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> productService.delete(id)
+        );
+
+        assertEquals(404, exception.getStatusCode().value());
+        verify(productRepository, never()).delete(any(Product.class));
     }
 
     @Test

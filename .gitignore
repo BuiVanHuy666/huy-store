@@ -1,0 +1,13 @@
+# Operating system files
+.DS_Store
+
+# IntelliJ IDEA project files
+.idea/
+**/.idea/
+*.iml
+*.iws
+*.ipr
+
+# Maven and Java build output
+**/target/
+*.class
