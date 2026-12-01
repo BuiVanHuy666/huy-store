@@ -1,0 +1,29 @@
+name: huy-store
+
+# Cau hinh chung cho 5 Postgres. Moi service co 1 instance rieng (Database per service):
+# container, volume, user, password deu tach biet -> service A khong the "nhin" thay data cua B.
+x-postgres: &postgres
+  image: postgres:18
+  restart: unless-stopped
+  mem_limit: 256m
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+    interval: 5s
+    timeout: 3s
+    retries: 20
+
+services:
+  # ---------------------------------------------------------------- databases (1 service = 1 Postgres)
+  # Moi DB 1 port host khac nhau: de chay service trong IDE hoac mo bang DBeaver/pgAdmin.
+
+  product-db:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: product_db
+      POSTGRES_USER: product_svc
+      POSTGRES_PASSWORD: product_pwd
+    ports: ["5433:5432"]
+    volumes: [product-db-data:/var/lib/postgresql]
+
+volumes:
+  product-db-data:
