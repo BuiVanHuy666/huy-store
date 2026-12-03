@@ -11,3 +11,5 @@
 # Maven and Java build output
 **/target/
 *.class
+
+**/skills
