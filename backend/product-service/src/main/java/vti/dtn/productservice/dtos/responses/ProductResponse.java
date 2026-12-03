@@ -1,4 +1,4 @@
-package vti.dtn.productservice.responses;
+package vti.dtn.productservice.dtos.responses;
 
 import vti.dtn.productservice.entities.Product;
 

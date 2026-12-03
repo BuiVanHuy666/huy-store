@@ -1,7 +1,7 @@
 package vti.dtn.productservice.services;
 
-import vti.dtn.productservice.requests.ProductRequest;
-import vti.dtn.productservice.responses.ProductResponse;
+import vti.dtn.productservice.dtos.requests.ProductRequest;
+import vti.dtn.productservice.dtos.responses.ProductResponse;
 
 import java.util.List;
 import java.util.UUID;

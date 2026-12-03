@@ -10,8 +10,8 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import vti.dtn.productservice.requests.ProductRequest;
-import vti.dtn.productservice.responses.ProductResponse;
+import vti.dtn.productservice.dtos.requests.ProductRequest;
+import vti.dtn.productservice.dtos.responses.ProductResponse;
 import vti.dtn.productservice.services.ProductService;
 
 import java.net.URI;

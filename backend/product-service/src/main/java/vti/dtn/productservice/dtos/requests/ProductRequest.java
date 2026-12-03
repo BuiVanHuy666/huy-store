@@ -1,4 +1,4 @@
-package vti.dtn.productservice.requests;
+package vti.dtn.productservice.dtos.requests;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;

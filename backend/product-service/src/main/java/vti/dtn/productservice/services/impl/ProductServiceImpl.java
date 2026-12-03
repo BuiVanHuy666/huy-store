@@ -6,8 +6,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import vti.dtn.productservice.entities.Product;
 import vti.dtn.productservice.repositories.ProductRepository;
-import vti.dtn.productservice.requests.ProductRequest;
-import vti.dtn.productservice.responses.ProductResponse;
+import vti.dtn.productservice.dtos.requests.ProductRequest;
+import vti.dtn.productservice.dtos.responses.ProductResponse;
 import vti.dtn.productservice.services.ProductService;
 
 import java.util.List;

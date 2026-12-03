@@ -9,8 +9,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.server.ResponseStatusException;
 import vti.dtn.productservice.entities.Product;
 import vti.dtn.productservice.repositories.ProductRepository;
-import vti.dtn.productservice.requests.ProductRequest;
-import vti.dtn.productservice.responses.ProductResponse;
+import vti.dtn.productservice.dtos.requests.ProductRequest;
+import vti.dtn.productservice.dtos.responses.ProductResponse;
 
 import java.math.BigDecimal;
 import java.util.List;
