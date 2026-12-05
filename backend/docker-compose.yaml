@@ -25,5 +25,15 @@ services:
     ports: ["5433:5432"]
     volumes: [product-db-data:/var/lib/postgresql]
 
+  order-db:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: order_db
+      POSTGRES_USER: order_svc
+      POSTGRES_PASSWORD: order_pwd
+    ports: ["5434:5432"]
+    volumes: [order-db-data:/var/lib/postgresql]
+
 volumes:
   product-db-data:
+  order-db-data:

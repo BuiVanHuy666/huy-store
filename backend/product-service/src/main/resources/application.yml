@@ -29,6 +29,15 @@ spring:
     problemdetails:
       enabled: true           # loi tra ve application/problem+json (RFC 9457)
 
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+  default-produces-media-type: application/json
+
 management:
   endpoints:
     web:

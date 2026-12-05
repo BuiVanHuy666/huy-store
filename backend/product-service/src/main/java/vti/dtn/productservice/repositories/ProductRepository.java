@@ -6,7 +6,17 @@ import vti.dtn.productservice.entities.Product;
 
 import java.util.UUID;
 
+/**
+ * Repository thao tác với bảng {@code product}.
+ */
 @Repository
 public interface ProductRepository extends JpaRepository<Product, UUID> {
+
+    /**
+     * Kiểm tra mã SKU đã tồn tại trong bảng {@code product} hay chưa.
+     *
+     * @param sku mã SKU cần kiểm tra
+     * @return {@code true} nếu đã có sản phẩm sử dụng SKU này
+     */
     boolean existsBySku(String sku);
 }
