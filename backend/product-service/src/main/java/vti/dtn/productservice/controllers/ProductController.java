@@ -45,8 +45,9 @@ public class ProductController {
     @Operation(summary = "Danh sách tất cả sản phẩm")
     @ApiResponse(responseCode = "200", description = "Danh sách sản phẩm")
     @GetMapping
-    public List<ProductResponse> getProducts() {
-        return productService.findAll();
+    public ProductResponse.PageResponse<ProductResponse> getProducts() {
+        List<ProductResponse> products = productService.findAll();
+        return new ProductResponse.PageResponse<>(products, 0, 10, products.size(), 1);
     }
 
     /**

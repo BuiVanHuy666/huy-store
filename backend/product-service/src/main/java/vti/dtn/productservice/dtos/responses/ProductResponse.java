@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import vti.dtn.productservice.entities.Product;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -52,4 +53,6 @@ public record ProductResponse(
                 p.isActive()
         );
     }
+
+    public record PageResponse<T>(List<T> content, int page, int size, long totalElements, int totalPages) {}
 }
