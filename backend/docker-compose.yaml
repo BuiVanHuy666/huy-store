@@ -12,6 +12,24 @@ x-postgres: &postgres
     timeout: 3s
     retries: 20
 
+x-service: &service
+  restart: unless-stopped
+  mem_limit: 512m
+  labels:
+    huy-store.logs: "true"          # Filebeat chi thu log cua container co label nay
+  environment: &service-env
+    LOG_FORMAT: ecs                 # log JSON (Elastic Common Schema) -> ELK parse duoc
+    DB_PORT: "5432"                 # trong mang docker moi DB deu nghe 5432; DB_HOST dat rieng tung service
+    KAFKA_BOOTSTRAP: kafka:29092
+    REDIS_HOST: redis
+    # Browser thay auth-service o localhost:9000, con container thay o auth-service:9000.
+    # Token luon co iss = AUTH_PUBLIC_URL nen moi service validate theo dia chi nay.
+    AUTH_PUBLIC_URL: http://localhost:9000
+    AUTH_INTERNAL_URL: http://auth-service:9000
+    PRODUCT_SERVICE_URL: http://product-service:8081
+    # Bat tracing: moi request co traceId, di xuyen qua REST va Kafka
+    MANAGEMENT_TRACING_SAMPLING_PROBABILITY: "1.0"
+
 services:
   # ---------------------------------------------------------------- databases (1 service = 1 Postgres)
   # Moi DB 1 port host khac nhau: de chay service trong IDE hoac mo bang DBeaver/pgAdmin.
@@ -33,6 +51,28 @@ services:
       POSTGRES_PASSWORD: order_pwd
     ports: ["5434:5432"]
     volumes: [order-db-data:/var/lib/postgresql]
+
+  product-service:
+    <<: *service
+    build: ./product-service
+    environment:
+      <<: *service-env
+      DB_HOST: product-db
+    ports: ["8081:8081"]
+    healthcheck: { test: ["CMD", "healthcheck", "8081"], interval: 5s, timeout: 3s, retries: 40, start_period: 20s }
+    depends_on:
+      product-db: {condition: service_healthy}
+
+  order-service:
+    <<: *service
+    build: ./order-service
+    environment:
+      <<: *service-env
+      DB_HOST: order-db
+    ports: ["8082:8082"]
+    healthcheck: { test: ["CMD", "healthcheck", "8082"], interval: 5s, timeout: 3s, retries: 40, start_period: 20s }
+    depends_on:
+      order-db: {condition: service_healthy}
 
 volumes:
   product-db-data:

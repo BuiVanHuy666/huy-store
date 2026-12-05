@@ -30,3 +30,14 @@ springdoc:
     operations-sorter: method
     tags-sorter: alpha
   default-produces-media-type: application/json
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  structured:
+    format:
+      console: ${LOG_FORMAT:}   # docker-compose dat LOG_FORMAT=ecs -> log JSON cho ELK

@@ -1,0 +1,7 @@
+target/
+.idea/
+*.iml
+.DS_Store
+skills/
+README.md
+HELP.md
