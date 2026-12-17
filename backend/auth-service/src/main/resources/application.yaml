@@ -1,0 +1,40 @@
+server:
+  port: ${SERVER_PORT:9000}
+
+spring:
+  application:
+    name: auth-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:auth_db}
+    username: ${DB_USER:auth_svc}
+    password: ${DB_PASSWORD:auth_pwd}
+  security:
+    oauth2:
+      client:
+        registration:
+          github:
+            provider: github
+            client-id: ${GITHUB_CLIENT_ID:github-client-id-not-configured}
+            client-secret: ${GITHUB_CLIENT_SECRET:github-client-secret-not-configured}
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: read:user,user:email
+        provider:
+          github:
+            user-name-attribute: id
+
+huy-store:
+  auth:
+    issuer: ${AUTH_PUBLIC_URL:http://localhost:9000}
+    admin-github-logins: ${ADMIN_GITHUB_LOGINS:}
+    gateway:
+      client-id: ${GATEWAY_CLIENT_ID:api-gateway}
+      client-secret: ${GATEWAY_CLIENT_SECRET:gateway-secret}
+      redirect-uri: ${GATEWAY_REDIRECT_URI:http://localhost:8080/login/oauth2/code/huy-store}
+      post-logout-redirect-uri: ${GATEWAY_LOGOUT_REDIRECT_URI:http://localhost:8080/}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

@@ -55,10 +55,10 @@ spring:
           default-filters:
             # Khong de cookie cua browser (session gateway, XSRF) lot xuong service phia sau
             - RemoveRequestHeader=Cookie
-            # Luu session truoc khi forward (TokenRelay co the vua refresh token)
+            # Lay access token trong session -> header "Authorization: Bearer ..." (co the tu refresh token)
+            - TokenRelay=
+            # Luu session sau TokenRelay de giu token moi neu vua refresh
             - SaveSession
-            # Lay access token trong session -> header "Authorization: Bearer ..."
-#            - TokenRelay=
 #            - name: RequestRateLimiter
 #              args:
 #                redis-rate-limiter.replenishRate: 20    # request/giay
@@ -165,6 +165,8 @@ huy-store:
     public-url: ${AUTH_PUBLIC_URL:http://localhost:9000}
   gateway:
     public-url: ${GATEWAY_PUBLIC_URL:http://localhost:8080}
+  frontend:
+    url: ${FRONTEND_URL:http://localhost:5173}
 
 management:
   endpoints:

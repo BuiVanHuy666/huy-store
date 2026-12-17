@@ -13,3 +13,5 @@
 *.class
 
 **/skills
+.env
+**/.env

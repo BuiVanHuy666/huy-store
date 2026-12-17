@@ -31,8 +31,35 @@ x-service: &service
     MANAGEMENT_TRACING_SAMPLING_PROBABILITY: "1.0"
 
 services:
-  # ---------------------------------------------------------------- databases (1 service = 1 Postgres)
+  # databases (1 service = 1 Postgres)
   # Moi DB 1 port host khac nhau: de chay service trong IDE hoac mo bang DBeaver/pgAdmin.
+
+  auth-db:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: auth_svc
+      POSTGRES_PASSWORD: auth_pwd
+    ports: [ "5432:5432" ]
+    volumes: [ auth-db-data:/var/lib/postgresql ]
+
+  auth-service:
+    <<: *service
+    build: ./auth-service
+    environment:
+      <<: *service-env
+      DB_HOST: auth-db
+      DB_NAME: auth_db
+      DB_USER: auth_svc
+      DB_PASSWORD: auth_pwd
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-github-client-id-not-configured}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-github-client-secret-not-configured}
+      GATEWAY_CLIENT_SECRET: ${GATEWAY_CLIENT_SECRET:-gateway-secret}
+      ADMIN_GITHUB_LOGINS: ${ADMIN_GITHUB_LOGINS:-}
+    ports: ["9000:9000"]
+    healthcheck: { test: ["CMD", "healthcheck", "9000"], interval: 5s, timeout: 3s, retries: 40, start_period: 20s }
+    depends_on:
+      auth-db: {condition: service_healthy}
 
   product-db:
     <<: *postgres
@@ -77,3 +104,4 @@ services:
 volumes:
   product-db-data:
   order-db-data:
+  auth-db-data:
