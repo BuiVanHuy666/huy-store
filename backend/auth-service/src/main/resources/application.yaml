@@ -38,3 +38,9 @@ management:
     web:
       exposure:
         include: health,info
+
+logging:
+  structured:
+    format:
+      # Log JSON chuan ECS -> Filebeat/Logstash/Elasticsearch doc truc tiep, khong can grok
+      console: ${LOG_FORMAT:}

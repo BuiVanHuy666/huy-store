@@ -88,4 +88,15 @@ public class Order {
     void setUpdateTimestamp() {
         updatedAt = Instant.now();
     }
+
+    /** @return false neu khong chuyen duoc (event den tre/trung) -> bo qua, khong nem loi. */
+    public boolean moveTo(OrderStatus next, String reason) {
+        if (!status.canMoveTo(next)) {
+            return false;
+        }
+        this.status = next;
+        this.failureReason = reason;
+        this.updatedAt = Instant.now();
+        return true;
+    }
 }

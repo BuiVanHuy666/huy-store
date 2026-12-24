@@ -2,6 +2,7 @@ package vti.dtn.orderservice.services;
 
 import vti.dtn.orderservice.dtos.responses.OrderResponse;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -51,4 +52,14 @@ public interface OrderService {
      * @return danh sách đơn hàng mới nhất
      */
     List<OrderResponse> findAll();
+
+    /**
+     * Đánh dấu đơn hàng đã thanh toán thành công (khi nhận {@code PaymentSucceeded} từ Kafka).
+     */
+    void markPaid(UUID orderId, BigDecimal amount);
+
+    /**
+     * Đánh dấu đơn hàng thanh toán thất bại kèm lý do (khi nhận {@code PaymentFailed} từ Kafka).
+     */
+    void markPaymentFailed(UUID orderId, String reason);
 }

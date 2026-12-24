@@ -59,11 +59,11 @@ spring:
             - TokenRelay=
             # Luu session sau TokenRelay de giu token moi neu vua refresh
             - SaveSession
-#            - name: RequestRateLimiter
-#              args:
-#                redis-rate-limiter.replenishRate: 20    # request/giay
-#                redis-rate-limiter.burstCapacity: 40
-#                key-resolver: "#{@userKeyResolver}"
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 20    # request/giay
+                redis-rate-limiter.burstCapacity: 40
+                key-resolver: "#{@userKeyResolver}"
           routes:
             - id: auth-service
               uri: ${AUTH_INTERNAL_URL:http://localhost:9000}

@@ -2,6 +2,7 @@ package vti.dtn.orderservice.services.impl;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -9,9 +10,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import vti.dtn.orderservice.client.ProductClient;
 import vti.dtn.orderservice.client.ProductClient.ProductInfo;
+import vti.dtn.orderservice.config.OrderEvent;
 import vti.dtn.orderservice.dtos.responses.OrderResponse;
 import vti.dtn.orderservice.entities.cart.CartItem;
 import vti.dtn.orderservice.entities.order.Order;
+import vti.dtn.orderservice.entities.order.OrderStatus;
+import vti.dtn.orderservice.messaging.OrderEventPublisher;
 import vti.dtn.orderservice.repositories.CartItemRepository;
 import vti.dtn.orderservice.repositories.OrderRepository;
 
@@ -47,6 +51,9 @@ class OrderServiceImplTest {
     @Mock
     private ProductClient productClient;
 
+    @Mock
+    private OrderEventPublisher eventPublisher;
+
     @InjectMocks
     private OrderServiceImpl orderService;
 
@@ -61,6 +68,35 @@ class OrderServiceImplTest {
 
         assertEquals(new BigDecimal("3000"), response.totalAmount());
         verify(cartItemRepository).deleteByUserId(USER);
+        ArgumentCaptor<OrderEvent> captor = ArgumentCaptor.forClass(OrderEvent.class);
+        verify(eventPublisher).publish(captor.capture());
+        OrderEvent.OrderPlaced placed = (OrderEvent.OrderPlaced) captor.getValue();
+        assertEquals(response.id(), placed.orderId());
+        assertEquals(new BigDecimal("3000"), placed.totalAmount());
+        assertEquals(2, placed.itemCount());
+    }
+
+    @Test
+    void requestPaymentMovesToProcessingAndPublishesPaymentRequested() {
+        UUID orderId = UUID.randomUUID();
+        Order order = new Order();
+        order.setId(orderId);
+        order.setUserId(USER);
+        order.setUsername("Huy");
+        order.setStatus(OrderStatus.PENDING_PAYMENT);
+        order.setTotalAmount(new BigDecimal("5000"));
+        when(orderRepository.findByIdAndUserId(orderId, USER)).thenReturn(Optional.of(order));
+        when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        OrderResponse response = orderService.requestPayment(orderId, USER);
+
+        assertEquals(OrderStatus.PAYMENT_PROCESSING, response.status());
+        ArgumentCaptor<OrderEvent> captor = ArgumentCaptor.forClass(OrderEvent.class);
+        verify(eventPublisher).publish(captor.capture());
+        OrderEvent.PaymentRequested requested = (OrderEvent.PaymentRequested) captor.getValue();
+        assertEquals(orderId, requested.orderId());
+        assertEquals(USER, requested.userId());
+        assertEquals(new BigDecimal("5000"), requested.amount());
     }
 
     @Test

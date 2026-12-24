@@ -1,20 +1,29 @@
 package vti.dtn.orderservice.services.impl;
 
-import lombok.RequiredArgsConstructor;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import vti.dtn.orderservice.client.ProductClient;
+import vti.dtn.orderservice.config.OrderEvent;
 import vti.dtn.orderservice.dtos.responses.OrderResponse;
 import vti.dtn.orderservice.entities.cart.CartItem;
 import vti.dtn.orderservice.entities.order.Order;
 import vti.dtn.orderservice.entities.order.OrderItem;
 import vti.dtn.orderservice.entities.order.OrderStatus;
+import vti.dtn.orderservice.messaging.OrderEventPublisher;
 import vti.dtn.orderservice.repositories.CartItemRepository;
 import vti.dtn.orderservice.repositories.OrderRepository;
+import vti.dtn.orderservice.services.CartService;
 import vti.dtn.orderservice.services.OrderService;
 
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -22,11 +31,31 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 public class OrderServiceImpl implements OrderService {
-    private final OrderRepository orderRepository;
-    private final CartItemRepository cartItemRepository;
+    private static final Logger log = LoggerFactory.getLogger(OrderServiceImpl.class);
+
     private final ProductClient productClient;
+    private final OrderRepository orderRepository;
+    private final OrderEventPublisher events;
+    private final CartItemRepository cartItemRepository;
+    private final Counter ordersPlaced;
+
+    @Autowired
+    public OrderServiceImpl(
+            ProductClient productClient,
+            OrderRepository orderRepository,
+            OrderEventPublisher events,
+            CartItemRepository cartItemRepository,
+            @Autowired(required = false) MeterRegistry metrics) {
+        this.productClient = productClient;
+        this.orderRepository = orderRepository;
+        this.events = events;
+        this.cartItemRepository = cartItemRepository;
+        this.ordersPlaced = metrics == null
+                ? null
+                : Counter.builder("microshop.orders.placed").description("So don hang da dat").register(metrics);
+    }
+
 
     /**
      * Chuyển toàn bộ giỏ hàng của user thành một đơn hàng ở trạng thái {@code PENDING_PAYMENT},
@@ -69,6 +98,12 @@ public class OrderServiceImpl implements OrderService {
 
         // Cung transaction voi viec luu order: tao don loi thi gio hang van con nguyen.
         cartItemRepository.deleteByUserId(userId);
+        if (ordersPlaced != null) {
+            ordersPlaced.increment();
+        }
+        events.publish(new OrderEvent.OrderPlaced(
+                UUID.randomUUID(), saved.getId(), userId, username,
+                saved.getTotalAmount(), saved.getItems().size(), Instant.now()));
         return OrderResponse.from(saved);
     }
 
@@ -117,8 +152,11 @@ public class OrderServiceImpl implements OrderService {
         }
         order.setStatus(OrderStatus.PAYMENT_PROCESSING);
         order.setFailureReason(null);
-        // TODO: ban su kien PaymentRequested qua Kafka cho payment-service khi tich hop Kafka
-        return OrderResponse.from(orderRepository.save(order));
+        Order saved = orderRepository.save(order);
+        events.publish(new OrderEvent.PaymentRequested(
+                UUID.randomUUID(), saved.getId(), userId,
+                saved.getTotalAmount(), Instant.now()));
+        return OrderResponse.from(saved);
     }
 
     /**
@@ -144,5 +182,33 @@ public class OrderServiceImpl implements OrderService {
     private Order findOwnedOrder(String userId, UUID orderId) {
         return orderRepository.findByIdAndUserId(orderId, userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order " + orderId + " not found"));
+    }
+
+    @Override
+    @Transactional
+    public void markPaid(UUID orderId, BigDecimal amount) {
+        orderRepository.findById(orderId).ifPresent(order -> {
+            if (order.moveTo(OrderStatus.PAID, null)) {
+                log.info("Order {} PAID", orderId);
+                events.publish(new OrderEvent.OrderPaid(UUID.randomUUID(), orderId, order.getUserId(),
+                        order.getUsername(), amount, Instant.now()));
+            } else {
+                log.warn("Ignore PaymentSucceeded for order {} in status {}", orderId, order.getStatus());
+            }
+        });
+    }
+
+    @Override
+    @Transactional
+    public void markPaymentFailed(UUID orderId, String reason) {
+        orderRepository.findById(orderId).ifPresent(order -> {
+            if (order.moveTo(OrderStatus.PAYMENT_FAILED, reason)) {
+                log.info("Order {} PAYMENT_FAILED: {}", orderId, reason);
+                events.publish(new OrderEvent.OrderPaymentFailed(UUID.randomUUID(), orderId, order.getUserId(),
+                        order.getUsername(), reason, Instant.now()));
+            } else {
+                log.warn("Ignore PaymentFailed for order {} in status {}", orderId, order.getStatus());
+            }
+        });
     }
 }
