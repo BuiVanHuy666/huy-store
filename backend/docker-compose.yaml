@@ -149,6 +149,22 @@ services:
       notification-db: {condition: service_healthy}
       kafka: {condition: service_healthy}
 
+  gateway-service:
+    <<: *service
+    build: ./gateway-service
+    environment:
+      <<: *service-env
+      GATEWAY_PUBLIC_URL: http://localhost:8080
+      ORDER_SERVICE_URL: http://order-service:8082
+      PAYMENT_SERVICE_URL: http://payment-service:8083
+      NOTIFICATION_SERVICE_URL: http://notification-service:8084
+    ports: [ "8080:8080" ]
+    healthcheck: { test: [ "CMD", "healthcheck", "8080" ], interval: 5s, timeout: 3s, retries: 40, start_period: 20s }
+    depends_on:
+      redis: { condition: service_healthy }
+      auth-service: { condition: service_healthy }
+
+
   redis:
     image: redis:8-alpine
     ports: [ "6379:6379" ]
@@ -264,6 +280,29 @@ services:
         -H 'kbn-xsrf: true' -H 'Content-Type: application/json'
         -d '{"override":true,"data_view":{"id":"microshop-logs","title":"microshop-logs-*","name":"MicroShop logs","timeFieldName":"@timestamp"}}'
         && echo ' -> data view OK'
+
+  # ---------------------------------------------------------------- observability (profile)
+  # Metrics: service --(/actuator/prometheus)--> Prometheus --> Grafana
+  prometheus:
+    image: prom/prometheus:v3.8.0
+    profiles: [ observability ]
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports: [ "9090:9090" ]
+
+  grafana:
+    image: grafana/grafana:12.3.0
+    profiles: [ observability ]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"        # demo: vao xem khong can login (admin/admin de sua)
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/microshop-overview.json
+    volumes:
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: [ "3000:3000" ]
+    depends_on: [ prometheus ]
 
 
 volumes:

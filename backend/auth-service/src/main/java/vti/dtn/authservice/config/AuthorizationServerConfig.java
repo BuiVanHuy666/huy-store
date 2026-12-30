@@ -228,7 +228,7 @@ public class AuthorizationServerConfig {
                                                 GithubOauth2UserService githubUserService) throws Exception {
         http.authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/oauth2/authorization/**", "/login/**", "/error",
-                                "/actuator/health/**").permitAll()
+                                "/actuator/health/**", "/actuator/prometheus").permitAll()
                         .anyRequest().authenticated())
                 .oauth2Login(login -> login.userInfoEndpoint(userInfo ->
                         userInfo.userService(githubUserService)));

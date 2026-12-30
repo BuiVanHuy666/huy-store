@@ -60,7 +60,14 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
+  tracing:
+    sampling:
+      probability: 1.0        # demo: trace 100% request
+  otlp:
+    metrics:
+      export:
+        enabled: false        # metrics do Prometheus keo (pull) qua /actuator/prometheus
 
 logging:
   structured:
